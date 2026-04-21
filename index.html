@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Reservas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-block">
+        <div class="brand-mark">CR</div>
+        <div>
+          <h1>Central de Reservas</h1>
+          <p>Operação local para restaurante</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Seções do sistema" role="tablist">
+        <button class="nav-tab active" data-view="dashboard" role="tab" aria-selected="true" tabindex="0">Dashboard</button>
+        <button class="nav-tab" data-view="agenda" role="tab" aria-selected="false" tabindex="-1">Agenda</button>
+        <button class="nav-tab" data-view="clientes" role="tab" aria-selected="false" tabindex="-1">Clientes</button>
+        <button class="nav-tab" data-view="relatorios" role="tab" aria-selected="false" tabindex="-1">Relatórios</button>
+        <button class="nav-tab" data-view="configuracoes" role="tab" aria-selected="false" tabindex="-1">Configurações</button>
+      </nav>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary full" id="openReservationModalBtn">Nova reserva</button>
+        <button class="btn btn-secondary full" id="quickWalkInBtn">Encaixe rápido</button>
+      </div>
+
+      <section class="sidebar-summary card" id="selectedDaySummary"></section>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Operação</p>
+          <h2 id="viewTitle">Dashboard</h2>
+        </div>
+        <div class="topbar-actions">
+          <div class="date-nav-group" aria-label="Navegação da data em foco">
+            <button class="btn btn-secondary date-nav-btn" id="prevDateBtn" type="button" aria-label="Dia anterior">←</button>
+            <label class="field compact">
+              <span>Data em foco</span>
+              <input type="date" id="globalDate" />
+            </label>
+            <button class="btn btn-secondary date-nav-btn" id="nextDateBtn" type="button" aria-label="Próximo dia">→</button>
+            <button class="btn btn-ghost" id="todayDateBtn" type="button">Hoje</button>
+          </div>
+          <button class="btn btn-secondary topbar-backup-btn" id="exportDataBtn">Exportar backup</button>
+          <label class="btn btn-secondary file-btn topbar-backup-btn">
+            Importar backup
+            <input type="file" id="importDataInput" accept="application/json" hidden />
+          </label>
+        </div>
+      </header>
+
+      <div id="storageModeNotice" class="storage-mode-notice" hidden></div>
+
+      <section class="view active" id="dashboardView" role="tabpanel">
+        <div class="stats-grid" id="dashboardStats"></div>
+
+        <section class="card">
+          <div class="section-head between wrap-gap">
+            <div>
+              <p class="eyebrow">Planejamento</p>
+              <h3>Próximos 7 dias</h3>
+            </div>
+            <p class="muted">Clique em um dia para abrir a agenda</p>
+          </div>
+          <div id="weekBoard" class="week-board"></div>
+        </section>
+
+        <div class="grid two-columns gap-lg">
+          <section class="card">
+            <div class="section-head between">
+              <div>
+                <p class="eyebrow">Data em foco</p>
+                <h3>Capacidade por faixa</h3>
+              </div>
+              <span class="muted" id="capacityLegend">Atualizado automaticamente</span>
+            </div>
+            <div id="timelineBoard" class="timeline-board"></div>
+          </section>
+
+          <section class="card">
+            <div class="section-head between">
+              <div>
+                <p class="eyebrow">Resumo</p>
+                <h3>Reservas ativas da data</h3>
+              </div>
+              <button class="btn btn-ghost" data-switch-view="agenda">Ver agenda</button>
+            </div>
+            <div id="upcomingReservations" class="stack-list"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="section-head between">
+            <div>
+              <p class="eyebrow">Alertas</p>
+              <h3>Pontos de atenção</h3>
+            </div>
+          </div>
+          <div id="alertsBoard" class="stack-list"></div>
+        </section>
+      </section>
+
+      <section class="view" id="agendaView" role="tabpanel">
+        <section class="card">
+          <div class="section-head between wrap-gap">
+            <div>
+              <p class="eyebrow">Agenda</p>
+              <h3>Reservas do dia</h3>
+            </div>
+            <div class="toolbar-grid">
+              <label class="field compact">
+                <span>Buscar</span>
+                <input type="text" id="agendaSearch" placeholder="Nome ou telefone" />
+              </label>
+              <label class="field compact">
+                <span>Status</span>
+                <select id="agendaStatusFilter"></select>
+              </label>
+            </div>
+          </div>
+
+          <div id="agendaQuickFilters" class="quick-filters" aria-label="Filtros rápidos da agenda"></div>
+          <div id="agendaMeta" class="agenda-meta"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Horário</th>
+                  <th>Cliente</th>
+                  <th>Pessoas</th>
+                  <th>Contato</th>
+                  <th>Origem</th>
+                  <th>Status</th>
+                  <th>Sinalização</th>
+                  <th>Observação</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="agendaTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="view" id="clientesView" role="tabpanel">
+        <section class="card">
+          <div class="section-head between wrap-gap">
+            <div>
+              <p class="eyebrow">Clientes</p>
+              <h3>Histórico e cadastro</h3>
+            </div>
+            <label class="field compact search-inline">
+              <span>Buscar cliente</span>
+              <input type="text" id="customerSearch" placeholder="Nome ou telefone" />
+            </label>
+          </div>
+          <div id="customerList" class="customer-grid"></div>
+        </section>
+      </section>
+
+      <section class="view" id="relatoriosView" role="tabpanel">
+        <div class="stats-grid" id="reportsStats"></div>
+        <div class="grid two-columns gap-lg">
+          <section class="card">
+            <div class="section-head">
+              <p class="eyebrow">Análise</p>
+              <h3>Horários com maior demanda histórica</h3>
+            </div>
+            <div id="topSlots" class="stack-list"></div>
+          </section>
+
+          <section class="card">
+            <div class="section-head">
+              <p class="eyebrow">Clientes</p>
+              <h3>Mais recorrentes</h3>
+            </div>
+            <div id="topCustomers" class="stack-list"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div class="section-head">
+            <p class="eyebrow">Base completa</p>
+            <h3>Últimas movimentações</h3>
+          </div>
+          <div id="activityList" class="stack-list"></div>
+        </section>
+      </section>
+
+      <section class="view" id="configuracoesView" role="tabpanel">
+        <section class="card">
+          <div class="section-head">
+            <p class="eyebrow">Parâmetros</p>
+            <h3>Configurações da operação</h3>
+          </div>
+
+          <form id="settingsForm" class="settings-grid">
+            <label class="field">
+              <span>Capacidade total simultânea</span>
+              <input type="number" name="capacityTotal" min="1" required />
+            </label>
+
+            <label class="field">
+              <span>Intervalo da agenda (min)</span>
+              <input type="number" name="slotIntervalMinutes" min="15" step="15" required />
+            </label>
+
+            <label class="field">
+              <span>Duração padrão da reserva (min)</span>
+              <input type="number" name="reservationDurationMinutes" min="30" step="15" required />
+            </label>
+
+            <label class="field">
+              <span>Tolerância de atraso (min)</span>
+              <input type="number" name="lateToleranceMinutes" min="0" step="5" required />
+            </label>
+
+            <label class="field">
+              <span>Abertura</span>
+              <input type="time" name="openingTime" required />
+            </label>
+
+            <label class="field">
+              <span>Fechamento</span>
+              <input type="time" name="closingTime" required />
+            </label>
+
+            <label class="field">
+              <span>Último horário para reservar</span>
+              <input type="time" name="lastReservationTime" required />
+            </label>
+
+            <label class="field field-full">
+              <span>Dias de funcionamento</span>
+              <div class="checkbox-row" id="workingDaysCheckboxes">
+                <div class="working-days-grid" role="group" aria-label="Dias da semana em que a casa funciona">
+                  <label class="checkbox-pill is-selected">
+                    <input type="checkbox" name="workingDays" value="1" checked />
+                    <span class="day-short">Seg</span>
+                    <small class="day-name">Segunda</small>
+                  </label>
+                  <label class="checkbox-pill is-selected">
+                    <input type="checkbox" name="workingDays" value="2" checked />
+                    <span class="day-short">Ter</span>
+                    <small class="day-name">Terça</small>
+                  </label>
+                  <label class="checkbox-pill is-selected">
+                    <input type="checkbox" name="workingDays" value="3" checked />
+                    <span class="day-short">Qua</span>
+                    <small class="day-name">Quarta</small>
+                  </label>
+                  <label class="checkbox-pill is-selected">
+                    <input type="checkbox" name="workingDays" value="4" checked />
+                    <span class="day-short">Qui</span>
+                    <small class="day-name">Quinta</small>
+                  </label>
+                  <label class="checkbox-pill is-selected">
+                    <input type="checkbox" name="workingDays" value="5" checked />
+                    <span class="day-short">Sex</span>
+                    <small class="day-name">Sexta</small>
+                  </label>
+                  <label class="checkbox-pill is-selected">
+                    <input type="checkbox" name="workingDays" value="6" checked />
+                    <span class="day-short">Sáb</span>
+                    <small class="day-name">Sábado</small>
+                  </label>
+                  <label class="checkbox-pill is-selected">
+                    <input type="checkbox" name="workingDays" value="0" checked />
+                    <span class="day-short">Dom</span>
+                    <small class="day-name">Domingo</small>
+                  </label>
+                </div>
+                <p class="field-hint">Selecione os dias em que o restaurante aceita reservas. Pelo menos um dia precisa ficar ativo.</p>
+              </div>
+            </label>
+
+            <label class="field field-full">
+              <span>Origens de reserva (separadas por vírgula)</span>
+              <input type="text" name="reservationSources" />
+            </label>
+
+            <button type="submit" class="btn btn-primary">Salvar configurações</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="section-head between wrap-gap">
+            <div>
+              <p class="eyebrow">Bloqueios</p>
+              <h3>Datas e eventos especiais</h3>
+            </div>
+            <p class="muted">Use para fechar o dia inteiro ou travar uma faixa por evento, manutenção ou operação especial.</p>
+          </div>
+
+          <form id="blockForm" class="settings-grid">
+            <input type="hidden" name="blockId" />
+
+            <label class="field">
+              <span>Nome do bloqueio *</span>
+              <input type="text" name="blockName" placeholder="Ex.: Evento fechado, manutenção, feriado" required />
+            </label>
+
+            <label class="field">
+              <span>Tipo *</span>
+              <select name="blockType" id="blockType" required>
+                <option value="full_day">Dia inteiro</option>
+                <option value="time_range">Faixa de horário</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Data inicial *</span>
+              <input type="date" name="blockStartDate" required />
+            </label>
+
+            <label class="field">
+              <span>Data final</span>
+              <input type="date" name="blockEndDate" />
+            </label>
+
+            <label class="field block-time-field">
+              <span>Hora inicial</span>
+              <input type="time" name="blockStartTime" />
+            </label>
+
+            <label class="field block-time-field">
+              <span>Hora final</span>
+              <input type="time" name="blockEndTime" />
+            </label>
+
+            <label class="field field-full">
+              <span>Motivo / observação</span>
+              <textarea name="blockNotes" rows="3" placeholder="Explique rapidamente o motivo do bloqueio para a equipe."></textarea>
+            </label>
+
+            <div class="field-full block-form-actions">
+              <button type="submit" class="btn btn-primary" id="saveBlockBtn">Salvar bloqueio</button>
+              <button type="button" class="btn btn-secondary" id="resetBlockFormBtn">Limpar</button>
+            </div>
+          </form>
+
+          <section class="block-calendar-section">
+            <div class="section-head between wrap-gap">
+              <div>
+                <p class="eyebrow">Calendário</p>
+                <h3>Visão mensal dos bloqueios</h3>
+              </div>
+              <div class="month-nav" aria-label="Navegação do calendário de bloqueios">
+                <button type="button" class="btn btn-secondary small-btn" id="blockPrevMonthBtn">←</button>
+                <strong id="blockCalendarLabel">Mês</strong>
+                <button type="button" class="btn btn-secondary small-btn" id="blockNextMonthBtn">→</button>
+                <button type="button" class="btn btn-ghost small-btn" id="blockTodayMonthBtn">Hoje</button>
+              </div>
+            </div>
+
+            <div class="calendar-legend">
+              <span class="legend-item"><span class="legend-dot legend-full"></span>Dia inteiro bloqueado</span>
+              <span class="legend-item"><span class="legend-dot legend-partial"></span>Evento / faixa parcial</span>
+              <span class="legend-item"><span class="legend-dot legend-selected"></span>Dia selecionado</span>
+            </div>
+
+            <div id="blockCalendar" class="block-calendar"></div>
+            <div id="blockDateSummary" class="stack-list block-date-summary"></div>
+          </section>
+
+          <div id="blocksList" class="stack-list" style="margin-top: 18px;"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="reservationModal" class="modal">
+    <form id="reservationForm" class="modal-content" method="dialog" novalidate>
+      <div class="section-head between wrap-gap">
+        <div>
+          <p class="eyebrow" id="reservationModalEyebrow">Reserva</p>
+          <h3 id="reservationModalTitle">Nova reserva</h3>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="reservationModal" aria-label="Fechar">×</button>
+      </div>
+
+      <div id="reservationModalMessage" class="modal-notice-slot" aria-live="polite"></div>
+
+      <input type="hidden" name="reservationId" />
+      <input type="hidden" name="customerId" />
+      <input type="hidden" name="walkIn" value="false" />
+
+      <div class="form-grid">
+        <label class="field" data-field="customerName">
+          <span>Nome *</span>
+          <input type="text" name="customerName" required />
+          <small class="field-help" data-field-error="customerName" hidden></small>
+        </label>
+
+        <label class="field" data-field="customerPhone">
+          <span>Telefone *</span>
+          <input type="tel" name="customerPhone" required inputmode="numeric" autocomplete="tel-national" maxlength="11" minlength="10" placeholder="DDD + número, só dígitos" />
+          <small class="field-help" data-field-error="customerPhone" hidden></small>
+        </label>
+
+        <label class="field" data-field="customerEmail">
+          <span>E-mail</span>
+          <input type="email" name="customerEmail" />
+          <small class="field-help" data-field-error="customerEmail" hidden></small>
+        </label>
+
+        <label class="field" data-field="customerBirthday">
+          <span>Aniversário</span>
+          <input type="date" name="customerBirthday" />
+          <small class="field-help" data-field-error="customerBirthday" hidden></small>
+        </label>
+
+        <label class="field field-full" data-field="customerNotes">
+          <span>Observação do cliente</span>
+          <textarea name="customerNotes" rows="2" placeholder="Preferências fixas, restrições, perfil do cliente, informação útil para próximas visitas..."></textarea>
+          <small class="field-help" data-field-error="customerNotes" hidden></small>
+        </label>
+
+        <div class="field field-full" data-field="customerRestrictions">
+          <span class="field-label">Restrições alimentares</span>
+          <div class="restriction-checks" id="customerRestrictionsChecks" role="group" aria-label="Restrições alimentares do cliente"></div>
+        </div>
+
+        <label class="field" data-field="reservationDate">
+          <span>Data *</span>
+          <input type="date" name="reservationDate" required />
+          <small class="field-help" data-field-error="reservationDate" hidden></small>
+        </label>
+
+        <label class="field" data-field="reservationTime">
+          <span>Horário *</span>
+          <input type="time" name="reservationTime" required />
+          <small class="field-help" data-field-error="reservationTime" hidden></small>
+        </label>
+
+        <label class="field" data-field="partySize">
+          <span>Pessoas *</span>
+          <input type="number" name="partySize" min="1" required />
+          <small class="field-help" data-field-error="partySize" hidden></small>
+        </label>
+
+        <label class="field" data-field="source">
+          <span>Origem</span>
+          <select name="source"></select>
+          <small class="field-help" data-field-error="source" hidden></small>
+        </label>
+
+        <label class="field" data-field="status">
+          <span>Status</span>
+          <select name="status"></select>
+          <small class="field-help" data-field-error="status" hidden></small>
+        </label>
+
+        <label class="field field-full" data-field="notes">
+          <span>Observação da reserva</span>
+          <textarea name="notes" rows="3" placeholder="Preferências, criança, cadeira extra, alergia, observação operacional..."></textarea>
+          <small class="field-help" data-field-error="notes" hidden></small>
+        </label>
+      </div>
+
+      <section class="impact-panel" id="reservationImpactPanel" aria-live="polite"></section>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close-modal="reservationModal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar reserva</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="customerModal" class="modal">
+    <div class="modal-content">
+      <div class="section-head between wrap-gap">
+        <div>
+          <p class="eyebrow">Cliente</p>
+          <h3 id="customerModalTitle">Detalhes do cliente</h3>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="customerModal" aria-label="Fechar">×</button>
+      </div>
+      <div id="customerModalBody" class="stack-list"></div>
+    </div>
+  </dialog>
+
+
+  <dialog id="confirmModal" class="modal modal-sm">
+    <div class="modal-content confirm-modal-content">
+      <div class="section-head between wrap-gap">
+        <div>
+          <p class="eyebrow">Confirmação</p>
+          <h3 id="confirmModalTitle">Confirmar ação</h3>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="confirmModal" aria-label="Fechar">×</button>
+      </div>
+      <div class="modal-notice-slot">
+        <div class="inline-notice notice-warn" id="confirmModalMessage"></div>
+      </div>
+      <div class="impact-panel confirm-detail-panel" id="confirmModalDetail"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirmCancelBtn">Voltar</button>
+        <button type="button" class="btn btn-primary" id="confirmAcceptBtn">Confirmar</button>
+      </div>
+    </div>
+  </dialog>
+
+
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <template id="emptyStateTemplate">
+    <div class="empty-state">
+      <strong>Nada encontrado.</strong>
+      <p>Revise os filtros ou cadastre uma nova reserva.</p>
+    </div>
+  </template>
+
+  <script src="js/core-utils.js"></script>
+  <script src="js/core-storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
