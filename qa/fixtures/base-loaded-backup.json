@@ -1,0 +1,30 @@
+{
+  "settings": [
+    { "key": "capacityTotal", "value": 60 },
+    { "key": "slotIntervalMinutes", "value": 60 },
+    { "key": "reservationDurationMinutes", "value": 90 },
+    { "key": "lateToleranceMinutes", "value": 10 },
+    { "key": "openingTime", "value": "17:00" },
+    { "key": "closingTime", "value": "23:00" },
+    { "key": "lastReservationTime", "value": "21:00" },
+    { "key": "workingDays", "value": [4, 5, 6, 0] },
+    { "key": "reservationSources", "value": ["WhatsApp", "Telefone", "Presencial", "Instagram"] },
+    { "key": "statuses", "value": ["solicitada", "confirmada", "aguardando chegada", "no local", "concluída", "cancelada", "no-show"] },
+    { "key": "specialBlocks", "value": [{ "id": 100, "name": "Evento fechado", "type": "full_day", "startDate": "2099-04-25", "endDate": "2099-04-25", "notes": "Fechado para evento" }] }
+  ],
+  "customers": [
+    { "id": 1, "name": "Ana Silva", "phone": "11999990000", "email": "ana@example.com", "birthday": "1990-01-01", "notes": "Cliente recorrente", "createdAt": "2026-04-20T00:00:00.000Z", "updatedAt": "2026-04-20T00:00:00.000Z" },
+    { "id": 2, "name": "Carlos Souza", "phone": "11888887777", "email": "", "birthday": "", "notes": "", "createdAt": "2026-04-20T00:00:00.000Z", "updatedAt": "2026-04-20T00:00:00.000Z" }
+  ],
+  "reservations": [
+    { "id": 1, "customerId": 1, "date": "2099-04-24", "time": "19:00", "endTime": "20:30", "partySize": 4, "source": "WhatsApp", "status": "confirmada", "notes": "Aniversário", "walkIn": false, "createdBy": 1, "updatedBy": 1, "createdAt": "2026-04-20T00:00:00.000Z", "updatedAt": "2026-04-20T00:00:00.000Z" },
+    { "id": 2, "customerId": 2, "date": "2099-04-25", "time": "18:00", "endTime": "19:30", "partySize": 2, "source": "Telefone", "status": "confirmada", "notes": "", "walkIn": false, "createdBy": 1, "updatedBy": 1, "createdAt": "2026-04-20T00:00:00.000Z", "updatedAt": "2026-04-20T00:00:00.000Z" }
+  ],
+  "logs": [
+    { "id": 1, "reservationId": 1, "actionLabel": "Reserva criada", "description": "Ana Silva em 2099-04-24 às 19:00 para 4 pessoas.", "createdAt": "2026-04-20T00:00:00.000Z" },
+    { "id": 2, "reservationId": 2, "actionLabel": "Reserva criada", "description": "Carlos Souza em 2099-04-25 às 18:00 para 2 pessoas.", "createdAt": "2026-04-20T00:00:00.000Z" }
+  ],
+  "users": [{ "id": 1, "name": "Equipe", "profile": "operacao", "active": true }],
+  "exportedAt": "2026-04-20T00:00:00.000Z",
+  "version": 2
+}

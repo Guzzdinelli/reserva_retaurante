@@ -1,0 +1,21 @@
+{
+  "settings": [
+    { "key": "capacityTotal", "value": 60 },
+    { "key": "slotIntervalMinutes", "value": 60 },
+    { "key": "reservationDurationMinutes", "value": 90 },
+    { "key": "lateToleranceMinutes", "value": 10 },
+    { "key": "openingTime", "value": "17:00" },
+    { "key": "closingTime", "value": "23:00" },
+    { "key": "lastReservationTime", "value": "21:00" },
+    { "key": "workingDays", "value": [4, 5, 6, 0] },
+    { "key": "reservationSources", "value": ["WhatsApp", "Telefone", "Presencial", "Instagram"] },
+    { "key": "statuses", "value": ["solicitada", "confirmada", "aguardando chegada", "no local", "concluída", "cancelada", "no-show"] },
+    { "key": "specialBlocks", "value": [] }
+  ],
+  "customers": [],
+  "reservations": [],
+  "logs": [],
+  "users": [{ "id": 1, "name": "Equipe", "profile": "operacao", "active": true }],
+  "exportedAt": "2026-04-20T00:00:00.000Z",
+  "version": 2
+}
