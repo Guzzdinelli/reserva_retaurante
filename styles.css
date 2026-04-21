@@ -913,6 +913,201 @@ tr:hover td { background: rgba(109, 59, 24, 0.03); }
   margin-top: auto;
 }
 
+/* ── Onboarding panel ──────────────────────────────────────────────────────── */
+.onboarding-panel {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 800;
+  width: min(460px, calc(100vw - 32px));
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+.onboarding-panel.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.onboarding-card {
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 8px 40px rgba(38, 23, 11, 0.18), 0 2px 8px rgba(38, 23, 11, 0.08);
+  overflow: hidden;
+  border: 1px solid rgba(109, 59, 24, 0.12);
+}
+.onboarding-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+}
+.onboarding-badge {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--brand);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.onboarding-progress-track {
+  height: 3px;
+  background: var(--line);
+  margin: 0 20px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.onboarding-progress-fill {
+  height: 100%;
+  background: var(--brand);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+  width: 33.33%;
+}
+.onboarding-body {
+  padding: 20px 20px 8px;
+}
+.ob-step-head {
+  margin-bottom: 16px;
+}
+.ob-step-icon {
+  font-size: 1.8rem;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.ob-step-head h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--brand-strong);
+  margin: 0 0 4px;
+}
+.ob-step-head p {
+  font-size: 0.88rem;
+  color: var(--text-soft);
+  margin: 0;
+  line-height: 1.5;
+}
+.ob-hint {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+  margin: 10px 0 0;
+}
+.ob-days-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.ob-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ob-fields .field span {
+  font-size: 0.8rem;
+}
+.ob-fields .field input {
+  padding: 9px 10px;
+  font-size: 0.9rem;
+}
+/* Samples toggle — styled like a big checkbox row */
+.ob-samples-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  user-select: none;
+  margin-top: 4px;
+}
+.ob-samples-toggle.is-checked {
+  border-color: rgba(109, 59, 24, 0.3);
+  background: rgba(109, 59, 24, 0.04);
+}
+.ob-samples-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.ob-samples-box {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 2px solid var(--line-strong);
+  background: white;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  transition: background 0.15s, border-color 0.15s;
+}
+.ob-samples-box::after {
+  content: '';
+  display: block;
+  width: 11px;
+  height: 7px;
+  border-left: 2px solid white;
+  border-bottom: 2px solid white;
+  transform: rotate(-45deg) translateY(-1px);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.ob-samples-toggle.is-checked .ob-samples-box {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.ob-samples-toggle.is-checked .ob-samples-box::after {
+  opacity: 1;
+}
+.ob-samples-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ob-samples-text strong {
+  font-size: 0.9rem;
+  color: var(--brand-strong);
+}
+.ob-samples-text small {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+  line-height: 1.4;
+}
+.onboarding-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px 18px;
+  gap: 10px;
+}
+.onboarding-footer .btn-ghost {
+  font-size: 0.84rem;
+  color: var(--text-soft);
+  padding: 8px 12px;
+}
+@media (max-width: 540px) {
+  .onboarding-panel {
+    bottom: 0;
+    right: 0;
+    width: 100%;
+  }
+  .onboarding-card {
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+  }
+  .ob-days-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .ob-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* ─────────────────────────────────────────────────────────────────────────── */
+
 .toast-stack {
   position: fixed;
   right: 16px;

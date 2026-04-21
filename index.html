@@ -513,6 +513,24 @@
 
   <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
 
+  <!-- Onboarding: primeiro uso — não bloqueia o app -->
+  <div id="onboardingPanel" class="onboarding-panel" hidden aria-label="Configuração inicial">
+    <div class="onboarding-card">
+      <div class="onboarding-card-header">
+        <span class="onboarding-badge">✨ Configuração inicial</span>
+        <button class="icon-btn" id="onboardingDismissBtn" type="button" aria-label="Fechar e usar com padrões">×</button>
+      </div>
+      <div class="onboarding-progress-track" aria-hidden="true">
+        <div class="onboarding-progress-fill" id="onboardingProgressFill"></div>
+      </div>
+      <div class="onboarding-body" id="onboardingBody"></div>
+      <div class="onboarding-footer">
+        <button class="btn btn-ghost" id="onboardingSkipBtn" type="button">Pular configuração</button>
+        <button class="btn btn-primary" id="onboardingNextBtn" type="button">Próximo →</button>
+      </div>
+    </div>
+  </div>
+
   <template id="emptyStateTemplate">
     <div class="empty-state">
       <strong>Nada encontrado.</strong>

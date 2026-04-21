@@ -96,6 +96,8 @@ const reservationFieldLabels = {
 
 // DAY_MINUTES e utilitários compartilhados agora vivem em js/core-utils.js
 
+const ONBOARDING_KEY = 'crOnboardingDone';
+
 const STORE_PRIMARY_KEYS = {
   settings: 'key',
   customers: 'id',
@@ -317,6 +319,15 @@ globalThis.state = state;
 
 const el = {};
 const confirmState = { resolver: null };
+const onboardingState = {
+  step: 1,
+  workingDays: [...DEFAULT_SETTINGS.workingDays],
+  openingTime: DEFAULT_SETTINGS.openingTime,
+  closingTime: DEFAULT_SETTINGS.closingTime,
+  lastReservationTime: DEFAULT_SETTINGS.lastReservationTime,
+  capacityTotal: DEFAULT_SETTINGS.capacityTotal,
+  createSamples: true,
+};
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -331,6 +342,7 @@ async function init() {
   }
   initStaticUI();
   renderAll();
+  showOnboardingIfNeeded();
   debugLog('app:init', { debug: DEBUG_MODE, demo: DEMO_MODE, storageMode: db.mode, initReason: db.initReason });
 }
 
@@ -441,6 +453,12 @@ function cacheElements() {
     saveBlockBtn: document.getElementById('saveBlockBtn'),
     resetBlockFormBtn: document.getElementById('resetBlockFormBtn'),
     toastStack: document.getElementById('toastStack'),
+    onboardingPanel: document.getElementById('onboardingPanel'),
+    onboardingBody: document.getElementById('onboardingBody'),
+    onboardingProgressFill: document.getElementById('onboardingProgressFill'),
+    onboardingNextBtn: document.getElementById('onboardingNextBtn'),
+    onboardingSkipBtn: document.getElementById('onboardingSkipBtn'),
+    onboardingDismissBtn: document.getElementById('onboardingDismissBtn'),
   });
 }
 
@@ -509,6 +527,9 @@ function bindEvents() {
   el.confirmModal.addEventListener('close', () => {
     if (confirmState.resolver) resolvePendingConfirm(false, { skipClose: true });
   });
+  el.onboardingNextBtn.addEventListener('click', onboardingNext);
+  el.onboardingSkipBtn.addEventListener('click', onboardingSkip);
+  el.onboardingDismissBtn.addEventListener('click', onboardingSkip);
 }
 
 function initStaticUI() {
@@ -572,6 +593,276 @@ async function seedExampleDataIfEmpty() {
     }, 'created');
   }
 }
+
+// ─── Onboarding ───────────────────────────────────────────────────────────────
+
+function showOnboardingIfNeeded() {
+  if (localStorage.getItem(ONBOARDING_KEY)) return;
+  onboardingState.step = 1;
+  onboardingState.workingDays = [...state.settings.workingDays];
+  onboardingState.openingTime = state.settings.openingTime;
+  onboardingState.closingTime = state.settings.closingTime;
+  onboardingState.lastReservationTime = state.settings.lastReservationTime;
+  onboardingState.capacityTotal = state.settings.capacityTotal;
+  onboardingState.createSamples = !state.reservations.length;
+  renderOnboardingStep();
+  el.onboardingPanel.hidden = false;
+  requestAnimationFrame(() => el.onboardingPanel.classList.add('is-visible'));
+}
+
+function renderOnboardingStep() {
+  const { step, workingDays, openingTime, closingTime, lastReservationTime, capacityTotal, createSamples } = onboardingState;
+  const totalSteps = 3;
+
+  el.onboardingProgressFill.style.width = `${(step / totalSteps) * 100}%`;
+  el.onboardingSkipBtn.hidden = step === 3;
+  el.onboardingNextBtn.textContent = step < 3 ? 'Próximo →' : 'Começar a usar ✓';
+
+  if (step === 1) {
+    const dayPills = DAYS.map(({ value, label }) => {
+      const checked = workingDays.includes(value);
+      const id = `ob-day-${value}`;
+      return `
+        <div class="rest-check-item ${checked ? 'is-checked' : ''}">
+          <input type="checkbox" class="rest-check-input ob-day-check" id="${id}" value="${value}" ${checked ? 'checked' : ''} />
+          <label class="rest-check-label" for="${id}">
+            <span class="rest-check-box" aria-hidden="true"></span>
+            <span class="rest-check-text">
+              <span class="rest-label">${DAY_LONG_LABELS[value]}</span>
+            </span>
+          </label>
+        </div>`;
+    }).join('');
+
+    el.onboardingBody.innerHTML = `
+      <div class="ob-step-head">
+        <div class="ob-step-icon">📅</div>
+        <h3>Quais dias vocês atendem?</h3>
+        <p>Selecione os dias em que o restaurante está aberto para reservas.</p>
+      </div>
+      <div class="ob-days-grid">${dayPills}</div>
+      <p class="ob-hint">Você pode alterar isso depois em <strong>Configurações</strong>.</p>`;
+
+    el.onboardingBody.querySelectorAll('.ob-day-check').forEach((input) => {
+      input.addEventListener('change', (e) => {
+        const item = e.target.closest('.rest-check-item');
+        if (item) item.classList.toggle('is-checked', e.target.checked);
+      });
+    });
+
+  } else if (step === 2) {
+    el.onboardingBody.innerHTML = `
+      <div class="ob-step-head">
+        <div class="ob-step-icon">🕐</div>
+        <h3>Horários e capacidade</h3>
+        <p>O sistema usa esses valores para calcular disponibilidade em tempo real.</p>
+      </div>
+      <div class="ob-fields">
+        <label class="field">
+          <span>Abertura</span>
+          <input type="time" id="ob-openingTime" value="${openingTime}" />
+        </label>
+        <label class="field">
+          <span>Encerramento</span>
+          <input type="time" id="ob-closingTime" value="${closingTime}" />
+        </label>
+        <label class="field">
+          <span>Última reserva</span>
+          <input type="time" id="ob-lastResTime" value="${lastReservationTime}" />
+        </label>
+        <label class="field">
+          <span>Capacidade total (pessoas)</span>
+          <input type="number" id="ob-capacity" value="${capacityTotal}" min="1" max="9999" />
+        </label>
+      </div>
+      <p class="ob-hint">A <strong>última reserva</strong> define o horário-limite para novas entradas no sistema.</p>`;
+
+  } else if (step === 3) {
+    el.onboardingBody.innerHTML = `
+      <div class="ob-step-head">
+        <div class="ob-step-icon">✅</div>
+        <h3>Tudo certo!</h3>
+        <p>Suas configurações estão prontas. Você pode ajustá-las a qualquer momento em <strong>Configurações</strong>.</p>
+      </div>
+      <label class="ob-samples-toggle ${createSamples ? 'is-checked' : ''}">
+        <input type="checkbox" id="ob-createSamples" ${createSamples ? 'checked' : ''} />
+        <span class="ob-samples-box" aria-hidden="true"></span>
+        <span class="ob-samples-text">
+          <strong>Criar reservas de exemplo</strong>
+          <small>Dados fictícios para explorar todas as funcionalidades da ferramenta.</small>
+        </span>
+      </label>`;
+
+    el.onboardingBody.querySelector('#ob-createSamples').addEventListener('change', (e) => {
+      onboardingState.createSamples = e.target.checked;
+      e.target.closest('.ob-samples-toggle').classList.toggle('is-checked', e.target.checked);
+    });
+  }
+}
+
+function readOnboardingCurrentStep() {
+  const { step } = onboardingState;
+  if (step === 1) {
+    const checks = [...el.onboardingBody.querySelectorAll('.ob-day-check:checked')];
+    if (!checks.length) {
+      toast('Selecione pelo menos um dia de funcionamento.', 'warn');
+      return false;
+    }
+    onboardingState.workingDays = checks.map((c) => Number(c.value));
+    return true;
+  }
+  if (step === 2) {
+    const opening = el.onboardingBody.querySelector('#ob-openingTime')?.value;
+    const closing = el.onboardingBody.querySelector('#ob-closingTime')?.value;
+    const lastRes = el.onboardingBody.querySelector('#ob-lastResTime')?.value;
+    const capacity = Number(el.onboardingBody.querySelector('#ob-capacity')?.value);
+    if (!opening || !closing || !lastRes || !capacity || capacity < 1) {
+      toast('Preencha todos os campos de horário e capacidade.', 'warn');
+      return false;
+    }
+    onboardingState.openingTime = opening;
+    onboardingState.closingTime = closing;
+    onboardingState.lastReservationTime = lastRes;
+    onboardingState.capacityTotal = capacity;
+    return true;
+  }
+  return true;
+}
+
+async function onboardingNext() {
+  if (!readOnboardingCurrentStep()) return;
+  if (onboardingState.step < 3) {
+    onboardingState.step += 1;
+    renderOnboardingStep();
+    return;
+  }
+  await finishOnboarding();
+}
+
+async function onboardingSkip() {
+  await finishOnboarding({ skipSettings: true });
+}
+
+async function finishOnboarding({ skipSettings = false } = {}) {
+  el.onboardingNextBtn.disabled = true;
+  el.onboardingSkipBtn.disabled = true;
+
+  let settingsSaved = false;
+  let samplesCreated = false;
+  try {
+    if (!skipSettings) {
+      const settings = {
+        ...state.settings,
+        workingDays: onboardingState.workingDays,
+        openingTime: onboardingState.openingTime,
+        closingTime: onboardingState.closingTime,
+        lastReservationTime: onboardingState.lastReservationTime,
+        capacityTotal: onboardingState.capacityTotal,
+      };
+      const validationError = validateSettings(settings);
+      if (!validationError) {
+        await db.replaceSettings(settings);
+        state.settings = settings;
+        renderWorkingDays();
+        settingsSaved = true;
+      }
+    }
+
+    if (onboardingState.createSamples) {
+      const hadNoData = !state.reservations.length && !state.customers.length;
+      await createOnboardingSamples();
+      await loadState();
+      samplesCreated = hadNoData;
+    }
+
+    renderAll();
+  } catch (err) {
+    console.error('Onboarding finish error', err);
+  } finally {
+    el.onboardingNextBtn.disabled = false;
+    el.onboardingSkipBtn.disabled = false;
+  }
+
+  localStorage.setItem(ONBOARDING_KEY, '1');
+  closeOnboarding();
+
+  if (settingsSaved && samplesCreated) {
+    toast('Configurações salvas e exemplos criados. Bem-vindo!', 'success');
+  } else if (settingsSaved) {
+    toast('Configurações salvas! Bem-vindo à Central de Reservas.', 'success');
+  } else if (samplesCreated) {
+    toast('Reservas de exemplo criadas. Explore à vontade!', 'success');
+  }
+}
+
+function closeOnboarding() {
+  el.onboardingPanel.classList.remove('is-visible');
+  el.onboardingPanel.addEventListener('transitionend', () => {
+    el.onboardingPanel.hidden = true;
+  }, { once: true });
+}
+
+function getNextWorkingDates(n) {
+  const dates = [];
+  const probe = new Date();
+  for (let i = 0; i <= 90 && dates.length < n; i++) {
+    const d = new Date(probe);
+    d.setDate(probe.getDate() + i);
+    if (state.settings.workingDays.includes(d.getDay())) {
+      dates.push(formatDateInput(d));
+    }
+  }
+  return dates;
+}
+
+async function createOnboardingSamples() {
+  if (state.reservations.length || state.customers.length) return;
+
+  const dates = getNextWorkingDates(4);
+  if (!dates.length) return;
+
+  const [d0 = dates[0], d1 = dates[0], d2 = dates[0], d3 = dates[0]] = dates;
+  const openH = Math.min(parseInt(state.settings.openingTime?.split(':')[0] || 17, 10), 20);
+  const pad = (h) => `${String(Math.min(h, 22)).padStart(2, '0')}:00`;
+  const t = [pad(openH + 1), pad(openH + 2), pad(openH + 3), `${String(openH + 1).padStart(2, '0')}:30`, pad(openH + 4)];
+
+  const samples = [
+    {
+      customer: { name: 'Modelo — Casal', phone: '11900000001', notes: 'Cliente fidelizado, prefere mesa ao fundo do salão.' },
+      reservation: { date: d0, time: t[0], partySize: 2, source: 'WhatsApp', status: 'confirmada', notes: 'Jantar de aniversário de casamento.' },
+    },
+    {
+      customer: { name: 'Modelo — Grupo médio', phone: '11900000002', notes: '' },
+      reservation: { date: d0, time: t[1], partySize: 5, source: 'Telefone', status: 'aguardando chegada', notes: 'Confraternização da equipe. Pedir cardápio antecipado.' },
+    },
+    {
+      customer: { name: 'Modelo — Grande grupo', phone: '11900000003', notes: 'Necessita de mesa de cabeceira reservada.' },
+      reservation: { date: d0, time: t[2], partySize: 10, source: 'Instagram', status: 'confirmada', notes: 'Formatura. Decoração acordada com a equipe.' },
+    },
+    {
+      customer: { name: 'Modelo — Família', phone: '11900000004', notes: 'Tem criança pequena, precisam de cadeirão.' },
+      reservation: { date: d1, time: t[3], partySize: 4, source: 'WhatsApp', status: 'confirmada', notes: 'Criança com restrição a glúten.' },
+    },
+    {
+      customer: { name: 'Modelo — Executivo', phone: '11900000005', notes: 'Sempre pontual. Aprecia privacidade.' },
+      reservation: { date: d2, time: t[0], partySize: 3, source: 'Presencial', status: 'confirmada', notes: 'Reunião de negócios.' },
+    },
+    {
+      customer: { name: 'Modelo — Walk-in', phone: '11900000006', notes: '' },
+      reservation: { date: d3, time: t[4], partySize: 2, source: 'Presencial', status: 'confirmada', notes: '' },
+    },
+  ];
+
+  for (const item of samples) {
+    const customer = await upsertCustomer(item.customer);
+    await persistReservation(
+      { customerId: customer.id, date: item.reservation.date, time: item.reservation.time, partySize: item.reservation.partySize, source: item.reservation.source, status: item.reservation.status, notes: item.reservation.notes },
+      'created',
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 function setView(view) {
   state.currentView = view;
